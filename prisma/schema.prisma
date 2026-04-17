@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String
+  password  String
+  role      String    @default("STUDENT")
+  bio       String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  resources Resource[] @relation("UploadedBy")
+  reviews   Review[]
+}
+
+model Resource {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  subject     String
+  level       String
+  type        String
+  tags        String
+  url         String?
+  body        String?
+  uploaderId  String
+  uploader    User     @relation("UploadedBy", fields: [uploaderId], references: [id], onDelete: Cascade)
+  reviews     Review[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([subject])
+  @@index([level])
+  @@index([type])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  resourceId String
+  userId     String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, userId])
+  @@index([resourceId])
+}
